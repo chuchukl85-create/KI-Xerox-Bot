@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xerox Internal Print-IQ</title>
+    <style>
+        :root {
+            --xerox-red: #d92231;
+            --xerox-red-dark: #b01b26;
+            --nav-bg: #ffffff;
+            --bg-gradient-start: #f0f2f5;
+            --bg-gradient-end: #e6e9ef;
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #dfe6e9;
+            --success-color: #27ae60;
+            --sidebar-width: 350px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* App-like feel */
+        }
+
+        /* --- LOGIN SCREEN (Overlay) --- */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .login-card {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            border-top: 5px solid var(--xerox-red);
+        }
+
+        .login-title {
+            margin: 20px 0;
+            color: var(--text-main);
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .login-btn {
+            background-color: var(--xerox-red);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .login-btn:hover {
+            background-color: var(--xerox-red-dark);
+        }
+
+        /* --- APP LAYOUT --- */
+        #appContainer {
+            display: none; /* Hidden until login */
+            flex-direction: column;
+            height: 100%;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--nav-bg);
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--xerox-red);
+        }
+
+        .brand img { height: 28px; }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-badge {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid #bbdefb;
+        }
+
+        /* Main Dashboard Grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr; /* Split screen layout */
+            gap: 20px;
+            padding: 20px;
+            flex-grow: 1;
+            overflow: hidden;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Columns */
+        .col-left {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .col-right {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+            padding-right: 5px;
+            border-left: 1px solid var(--border-color);
+            padding-left: 20px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid var(--border-color);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: var(--text-main);
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Form Elements */
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: #fff;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--xerox-red);
+            outline: none;
+        }
+
+        /* Solution Styling */
+        .solution-empty {
+            text-align: center;
+            color: #aaa;
+            padding: 40px;
+            border: 2px dashed #eee;
+            border-radius: 8px;
+        }
+
+        .solution-content {
+            display: none;
+            animation: fadeIn 0.4s;
+        }
+
+        .step-item {
+            background: #f8f9fa;
+            border-left: 4px solid var(--xerox-red);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 0 6px 6px 0;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .step-num {
+            background: var(--xerox-red);
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .solution-img {
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            margin-top: 15px;
+        }
+
+        /* Ticket Box */
+        .ticket-box {
+            background: #2c3e50;
+            color: #ecf0f1;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .ticket-box h3 {
+            margin-top: 0;
+            color: #fff;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ticket-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-input {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .ticket-input::placeholder { color: rgba(255,255,255,0.5); }
+
+        textarea.ticket-log {
+            width: 100%;
+            height: 100px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #00ff9d;
+            font-family: monospace;
+            padding: 10px;
+            border-radius: 4px;
+            resize: none;
+            font-size: 0.85rem;
+            box-sizing: border-box;
+        }
+
+        .copy-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .copy-btn:hover { background: #219150; }
+
+        .warning-box {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 15px;
+            border: 1px solid #ffeeba;
+            display: none;
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .dashboard { grid-template-columns: 1fr; overflow-y: scroll; }
+            .col-right { border-left: none; padding-left: 0; border-top: 1px solid #ddd; padding-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="login-overlay">
+        <div class="login-card">
+            <img src="image_3fde40.png" alt="Xerox" style="height: 30px; margin-bottom: 10px;" 
+                 onerror="this.style.display='none'; document.getElementById('logofallback').style.display='block'">
+            <svg id="logofallback" style="height: 30px; margin: 0 auto 10px; display: none;" viewBox="0 0 100 30">
+                <text x="0" y="25" fill="#d92231" font-weight="bold" font-family="Arial" font-size="24">xerox</text>
+            </svg>
+            
+            <h2 class="login-title">Internal Print-IQ</h2>
+            <p style="color: #666; font-size: 0.9rem; margin-bottom: 20px;">Techniker-Portal Zugang</p>
+            
+            <input type="text" id="username" class="login-input" placeholder="Benutzerkennung" value="xerox">
+            <input type="password" id="password" class="login-input" placeholder="Passwort" value="">
+            
+            <button class="login-btn" onclick="checkLogin()">Login</button>
+            
+            <div id="loginError" style="color: red; font-size: 0.9rem; margin-top: 10px; display: none;">Zugangsdaten falsch.</div>
+            <div style="margin-top: 20px; font-size: 0.8rem; color: #999;">Demo: xerox / admin</div>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div id="appContainer">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="brand">
+                <img src="image_3fde40.png" alt="Xerox" 
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                <span style="color: #d92231; display:none;">XEROX</span>
+                <span style="color: #333; font-weight: 400;">| Print-IQ Dashboard</span>
+            </div>
+            <div class="nav-right">
+                <span class="status-badge">Secure Cloud Connected</span>
+                <button onclick="logout()" style="background:none; border:none; color:#666; cursor:pointer;">Logout</button>
+            </div>
+        </nav>
+
+        <!-- Main Dashboard -->
+        <div class="dashboard">
+            
+            <!-- LEFT COLUMN: Controls -->
+            <div class="col-left">
+                <div class="card">
+                    <h2>1. Systemdiagnose</h2>
+                    <label>Modellreihe wählen</label>
+                    <select id="printerSelect" onchange="loadErrors()">
+                        <option value="">-- Modell wählen --</option>
+                        <optgroup label="Office & Multifunktion">
+                            <option value="altalink_c8130">AltaLink C8130 / C8135</option>
+                            <option value="versalink_c405">VersaLink C405</option>
+                        </optgroup>
+                        <optgroup label="Produktionsdruck">
+                            <option value="primelink_c9065">PrimeLink C9065 / C9070</option>
+                            <option value="versant_280">Versant 280 Press</option>
+                            <option value="iridesse">Iridesse Production Press</option>
+                        </optgroup>
+                    </select>
+
+                    <label>Fehlermeldung / Symptom</label>
+                    <select id="errorSelect" disabled onchange="showSolution()">
+                        <option value="">-- Zuerst Modell wählen --</option>
+                    </select>
+                </div>
+
+                <div class="card" style="flex-grow: 1;">
+                    <h2>Quick Links</h2>
+                    <ul style="list-style: none; padding: 0; color: #007bff; line-height: 2;">
+                        <li>📘 Service Manuals (PDF)</li>
+                        <li>📅 Ersatzteilbestellung</li>
+                        <li>⚙️ Remote Diagnose Tool</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Output -->
+            <div class="col-right">
+                
+                <!-- Solution Panel -->
+                <div class="card">
+                    <h2>2. Lösungsweg</h2>
+                    
+                    <div id="solutionEmpty" class="solution-empty">
+                        <div style="font-size: 2rem; margin-bottom: 10px;">🛠️</div>
+                        Bitte wählen Sie links ein Modell und einen Fehler aus.
+                    </div>
+
+                    <div id="solutionContent" class="solution-content">
+                        <div id="stepsContainer"></div>
+                        <div id="warningBox" class="warning-box"></div>
+                        <div id="imageContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Ticket Panel -->
+                <div class="ticket-box" id="ticketBox" style="display: none;">
+                    <h3>📝 Ticket Protokollierung</h3>
+                    <div class="ticket-grid">
+                        <input type="text" id="custName" class="ticket-input" placeholder="Kunde">
+                        <input type="text" id="custPhone" class="ticket-input" placeholder="Tel">
+                    </div>
+                    <textarea id="ticketLog" class="ticket-log" readonly></textarea>
+                    <button class="copy-btn" onclick="copyTicket()">In Zwischenablage kopieren</button>
+                    <span id="copyMsg" style="color: #2ecc71; font-size: 0.8rem; margin-top: 5px; display: none;">Kopiert!</span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- AUTHENTICATION ---
+    function checkLogin() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        if(u.toLowerCase() === 'xerox' && p === 'admin') {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+        }
+    }
+    document.getElementById('password').addEventListener('keypress', (e) => { if(e.key==='Enter') checkLogin() });
+    function logout() { location.reload(); }
+
+    // --- DATA & LOGIC ---
+    const data = {
+        "altalink_c8130": {
+            "streifen_scan": {
+                label: "Schwarze Streifen auf Kopie",
+                steps: ["Schmales Vorlagenglas (CV-Glas) reinigen.", "Weissen Referenzstreifen prüfen.", "Testkopie erstellen."],
+                warning: ""
+            },
+            "drum_replace": {
+                label: "Trommel R1-R4 ersetzen",
+                steps: ["Frontklappe öffnen.", "Orangenen Hebel drücken.", "Einheit herausziehen.", "Neue Einheit einrasten."],
+                warning: "Trommel nicht berühren (Lichtempfindlich!).",
+                image: "image_405665.png"
+            }
+        },
+        "versalink_c405": {
+            "toner_low": {
+                label: "Toner bald leer",
+                steps: ["Klappe öffnen.", "Toner entriegeln.", "Neuen Toner schütteln.", "Einsetzen."],
+                warning: "Nur Original Xerox Toner verwenden."
+            },
+             "feed_jam": {
+                label: "Papierstau Fach 1",
+                steps: ["Fach herausziehen.", "Blatt entfernen.", "Führungen prüfen."],
+                warning: ""
+            }
+        },
+        "primelink_c9065": {
+            "fuser_jam": {
+                label: "Papierstau Fixiereinheit",
+                steps: ["Hebel 4b anheben.", "Rad 4c drehen.", "Papier entfernen."],
+                warning: "Vorsicht HEISS!"
+            }
+        },
+        "versant_280": {
+            "color_drift": {
+                label: "Farbabweichung (Delta E)",
+                steps: ["ACQS starten.", "Inline-Spektro Kalibrierung.", "Profil aktualisieren."],
+                warning: ""
+            },
+             "drum_replace": {
+                label: "Trommelwechsel Production",
+                steps: ["Front öffnen.", "Hebel entriegeln.", "Tausch vornehmen."],
+                warning: "Lichtschutz beachten!",
+                image: "https://placehold.co/600x300/e0e0e0/d92231?text=Abbildung:+Hebel+3"
+            }
+        },
+        "iridesse": {
+            "gold_silver": {
+                label: "Spezialtoner druckt nicht",
+                steps: ["Station 1/6 prüfen.", "Underlay Settings checken.", "Motor-Test."],
+                warning: ""
+            }
+        }
+    };
+
+    function loadErrors() {
+        const sel = document.getElementById('printerSelect');
+        const errSel = document.getElementById('errorSelect');
+        const key = sel.value;
+        
+        errSel.innerHTML = '<option value="">-- Störung wählen --</option>';
+        errSel.disabled = true;
+        document.getElementById('solutionEmpty').style.display = 'block';
+        document.getElementById('solutionContent').style.display = 'none';
+        document.getElementById('ticketBox').style.display = 'none';
+
+        if(key && data[key]) {
+            errSel.disabled = false;
+            for(let k in data[key]) {
+                let opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = data[key][k].label;
+                errSel.appendChild(opt);
+            }
+        }
+    }
+
+    function showSolution() {
+        const pKey = document.getElementById('printerSelect').value;
+        const eKey = document.getElementById('errorSelect').value;
+        
+        if(!pKey || !eKey) return;
+
+        const entry = data[pKey][eKey];
+        const container = document.getElementById('stepsContainer');
+        const warning = document.getElementById('warningBox');
+        const imgBox = document.getElementById('imageContainer');
+        
+        // Hide empty state
+        document.getElementById('solutionEmpty').style.display = 'none';
+        document.getElementById('solutionContent').style.display = 'block';
+        document.getElementById('ticketBox').style.display = 'block';
+
+        // Render Steps
+        container.innerHTML = '';
+        entry.steps.forEach((step, i) => {
+            container.innerHTML += `
+                <div class="step-item">
+                    <div class="step-num">${i+1}</div>
+                    <div>${step}</div>
+                </div>`;
+        });
+
+        // Render Warning
+        if(entry.warning) {
+            warning.textContent = "⚠️ " + entry.warning;
+            warning.style.display = 'block';
+        } else {
+            warning.style.display = 'none';
+        }
+
+        // Render Image with Fallback
+        if(entry.image) {
+            imgBox.innerHTML = `
+                <img src="${entry.image}" class="solution-img" 
+                     onerror="this.src='https://placehold.co/600x300/e0e0e0/555?text=Anleitung+nicht+verfügbar';">`;
+        } else {
+            imgBox.innerHTML = '';
+        }
+
+        // Generate Ticket Log
+        updateTicketLog(entry.label);
+    }
+
+    function updateTicketLog(errorLabel) {
+        const printer = document.getElementById('printerSelect');
+        const printerName = printer.options[printer.selectedIndex].text;
+        const now = new Date();
+        
+        const log = `[${now.toLocaleTimeString()}] Ticket gestartet\n` +
+                    `Gerät: ${printerName}\n` +
+                    `Fehler: ${errorLabel}\n` +
+                    `----------------------------\n` +
+                    `Lösungsschritte aus DB angewendet.\n` +
+                    `Funktionstest: OK.\n` +
+                    `Status: Gelöst.`;
+        
+        document.getElementById('ticketLog').value = log;
+    }
+
+    function copyTicket() {
+        const name = document.getElementById('custName').value;
+        const tel = document.getElementById('custPhone').value;
+        const log = document.getElementById('ticketLog').value;
+        const fullText = `Kunde: ${name} (${tel})\n\n${log}`;
+        
+        const el = document.createElement('textarea');
+        el.value = fullText;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        
+        const msg = document.getElementById('copyMsg');
+        msg.style.display = 'inline';
+        setTimeout(() => msg.style.display = 'none', 2000);
+    }
+</script>
+
+</body>
+</html>
